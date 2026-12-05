@@ -10,6 +10,7 @@
 /// `Warn`, 2 for `Panic` and 3 for `Handle`, which answers with the record.
 /// `Panic` aborts, so `resolve` never returns an answer for it: the page reads
 /// the abort's message from the exception instead.
+#export_name("resolve")
 pub fn resolve(
   base : Int32,
   given : Int32,

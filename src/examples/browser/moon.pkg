@@ -3,5 +3,7 @@ import {
 }
 
 options(
-  link: { "js": { "exports": [ "resolve", "trap" ], "format": "esm" } },
+  link: { "js": { "format": "esm" } },
 )
+
+pkgtype(kind: "foreign_library")
