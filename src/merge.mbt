@@ -73,12 +73,14 @@ pub fn Merge::names(self : Merge) -> ArrayView[String] {
 
 ///|
 /// `clash` applied to what was gathered: see [`OnClash::settle`].
+#callsite(autofill(loc))
 pub fn[T] Merge::settle(
   self : Merge,
   clash : OnClash[T],
   base : T,
   merged : T,
   site : String,
+  loc~ : SourceLoc,
 ) -> T {
-  clash.settle(base, merged, self.names, site)
+  clash.settle(base, merged, self.names, site, loc~)
 }

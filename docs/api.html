@@ -37,6 +37,8 @@
     <p class="label">In this page</p>
     <ol>
       <li><a href="#Clash">Clash</a></li>
+      <li><a href="#KnobMeta">KnobMeta</a></li>
+      <li><a href="#KnobSchema">KnobSchema</a></li>
       <li><a href="#Merge">Merge</a></li>
       <li><a href="#OnClash">OnClash</a></li>
       <li><a href="#Wins">Wins</a></li>
@@ -57,7 +59,7 @@
 
     <section class="entry" id="Clash">
       <h3><span class="kind">struct</span>Clash</h3>
-      <div class="prose"></div>
+      <div class="prose"><p>Settings given twice with different values, as <code>Handle</code> receives them.</p></div>
 <pre class="sig">#derive(Eq, Debug)
 pub(all) struct Clash[T] {
   names : Array[String]
@@ -77,6 +79,79 @@ pub(all) struct Clash[T] {
         <li id="Clash-not_equal"><code>pub fn[T : Eq] Clash::not_equal(Self[T], Self[T]) -&gt; Bool</code></li>
         <li id="Clash-to_repr"><code>pub fn[T : @debug.Debug] Clash::to_repr(Self[T]) -&gt; @debug.Repr</code></li>
       </ul>
+    </section>
+    <section class="entry" id="KnobMeta">
+      <h3><span class="kind">struct</span>KnobMeta</h3>
+      <div class="prose"><p>Declarative metadata descriptor for a single configuration knob (<code>__annotations__</code> / schema introspection).</p></div>
+<pre class="sig">#derive(Eq, Debug)
+pub(all) struct KnobMeta {
+  name : String
+  type_name : String
+  default_repr : String
+  doc : String
+  required : Bool
+}</pre>
+      <table class="members">
+        <tbody>
+          <tr id="KnobMeta-name"><th>name : String</th><td></td></tr>
+          <tr id="KnobMeta-type_name"><th>type_name : String</th><td></td></tr>
+          <tr id="KnobMeta-default_repr"><th>default_repr : String</th><td></td></tr>
+          <tr id="KnobMeta-doc"><th>doc : String</th><td></td></tr>
+          <tr id="KnobMeta-required"><th>required : Bool</th><td></td></tr>
+        </tbody>
+      </table>
+      <div class="member" id="KnobMeta-new">
+        <h4><span class="kind">fn</span>KnobMeta::new</h4>
+        <pre class="sig">pub fn KnobMeta::new(
+  name : String,
+  type_name~ : String = "String",
+  default_repr~ : String = "",
+  doc~ : String = "",
+  required~ : Bool = false,
+) -&gt; KnobMeta</pre>
+        <div class="prose"></div>
+      </div>
+    </section>
+    <section class="entry" id="KnobSchema">
+      <h3><span class="kind">struct</span>KnobSchema</h3>
+      <div class="prose"><p>Ordered schema of configuration knobs with O(n) key lookup and <code>schema["name"]</code> indexing.</p></div>
+<pre class="sig">#derive(Eq, Debug)
+pub struct KnobSchema</pre>
+      <div class="member" id="KnobSchema-at">
+        <h4><span class="kind">fn</span>KnobSchema::at</h4>
+        <pre class="sig">pub fn KnobSchema::at(self : KnobSchema, name : String) -&gt; KnobMeta</pre>
+        <div class="prose"><p>Indexed knob lookup (<code>schema["timeout"]</code>); aborts if missing.</p></div>
+      </div>
+      <div class="member" id="KnobSchema-contains">
+        <h4><span class="kind">fn</span>KnobSchema::contains</h4>
+        <pre class="sig">pub fn KnobSchema::contains(self : KnobSchema, name : String) -&gt; Bool</pre>
+        <div class="prose"></div>
+      </div>
+      <div class="member" id="KnobSchema-fields">
+        <h4><span class="kind">fn</span>KnobSchema::fields</h4>
+        <pre class="sig">pub fn KnobSchema::fields(self : KnobSchema) -&gt; ArrayView[KnobMeta]</pre>
+        <div class="prose"></div>
+      </div>
+      <div class="member" id="KnobSchema-get">
+        <h4><span class="kind">fn</span>KnobSchema::get</h4>
+        <pre class="sig">pub fn KnobSchema::get(self : KnobSchema, name : String) -&gt; KnobMeta?</pre>
+        <div class="prose"></div>
+      </div>
+      <div class="member" id="KnobSchema-iter">
+        <h4><span class="kind">fn</span>KnobSchema::iter</h4>
+        <pre class="sig">pub fn KnobSchema::iter(self : KnobSchema) -&gt; Iter[KnobMeta]</pre>
+        <div class="prose"></div>
+      </div>
+      <div class="member" id="KnobSchema-length">
+        <h4><span class="kind">fn</span>KnobSchema::length</h4>
+        <pre class="sig">pub fn KnobSchema::length(self : KnobSchema) -&gt; Int32</pre>
+        <div class="prose"></div>
+      </div>
+      <div class="member" id="KnobSchema-new">
+        <h4><span class="kind">fn</span>KnobSchema::new</h4>
+        <pre class="sig">pub fn KnobSchema::new(fields : Array[KnobMeta]) -&gt; KnobSchema</pre>
+        <div class="prose"></div>
+      </div>
     </section>
     <section class="entry" id="Merge">
       <h3><span class="kind">type</span>Merge</h3>
@@ -115,6 +190,7 @@ pub(all) struct Clash[T] {
   base : T,
   merged : T,
   site : String,
+  loc~ : SourceLoc,
 ) -&gt; T</pre>
         <div class="prose"><p><code>clash</code> applied to what was gathered: see [<code>OnClash::settle</code>].</p></div>
       </div>
@@ -155,13 +231,14 @@ choice about configuration.</td></tr>
   merged : T,
   names : Array[String],
   site : String,
+  loc~ : SourceLoc,
 ) -&gt; T</pre>
         <div class="prose"><p>What a function ends up with, given what it started from, the two laid together, and the settings that disagreed. With no names there was no clash, and <code>merged</code> comes back whatever <code>self</code> is.</p><p><code>site</code> is the call and its two sources, for the warning and the abort: <code>"jwt.verify: policy and arguments"</code>.</p></div>
       </div>
     </section>
     <section class="entry" id="Wins">
       <h3><span class="kind">enum</span>Wins</h3>
-      <div class="prose"></div>
+      <div class="prose"><p>Which side wins when a setting is given twice: once in what a function starts from, once in what the caller lays over it.</p><p>A function that takes a configuration record usually takes flat arguments beside it, one per setting a caller changes often, and the more specific of the two is applied last: library preset, then the record, then this call's arguments. That is <code>Extra</code>. <code>Base</code> turns it round for a function whose starting point is an authority rather than a default, such as the header a signature is about to be made under.</p></div>
 <pre class="sig">#derive(Eq, Debug)
 pub(all) enum Wins {
   Base

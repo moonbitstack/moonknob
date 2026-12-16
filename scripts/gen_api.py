@@ -82,7 +82,8 @@ def notes():
                 index += 1
                 continue
             elif stripped.startswith("#"):
-                pass
+                index += 1
+                continue
             elif owner and line.startswith("}"):
                 owner = None
             elif owner:
@@ -117,7 +118,9 @@ def interface():
                 items.append(block)
                 block = None
             else:
-                block["members"].append(line.strip())
+                stripped = line.strip()
+                if stripped and not stripped.startswith("//"):
+                    block["members"].append(stripped)
             continue
         if line.startswith("#derive("):
             derives = [part.strip().replace("@debug.", "") for part in line[8:-1].split(",")]
