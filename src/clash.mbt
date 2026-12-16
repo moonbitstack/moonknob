@@ -44,12 +44,14 @@ pub(all) enum OnClash[T] {
 ///
 /// `site` is the call and its two sources, for the warning and the abort:
 /// `"jwt.verify: policy and arguments"`.
+#callsite(autofill(loc))
 pub fn[T] OnClash::settle(
   self : OnClash[T],
   base : T,
   merged : T,
   names : Array[String],
   site : String,
+  loc~ : SourceLoc,
 ) -> T {
   if names.is_empty() {
     return merged
@@ -60,7 +62,7 @@ pub fn[T] OnClash::settle(
       warn(message(site, names))
       merged
     }
-    Panic => abort(message(site, names))
+    Panic => abort("\{message(site, names)} (at \{loc})")
     Handle(decide) => decide({ names: names.copy(), base, merged, })
   }
 }

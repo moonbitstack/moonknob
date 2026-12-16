@@ -1,0 +1,15 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonknob/laws"
+
+// Values
+pub fn law_equal_inputs_agree_across_wins(Int32, Int32, Int32) -> Bool
+
+pub fn law_missing_inputs_return_preset(Int32, Bool) -> Int32
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

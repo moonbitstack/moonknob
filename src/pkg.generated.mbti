@@ -20,11 +20,35 @@ pub fn[T : Eq] Clash::equal(Self[T], Self[T]) -> Bool
 pub fn[T : Eq] Clash::not_equal(Self[T], Self[T]) -> Bool
 pub fn[T : @debug.Debug] Clash::to_repr(Self[T]) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
+pub(all) struct KnobMeta {
+  name : String
+  type_name : String
+  default_repr : String
+  doc : String
+  required : Bool
+}
+pub fn KnobMeta::new(String, type_name? : String, default_repr? : String, doc? : String, required? : Bool) -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct KnobSchema {
+  // private fields
+}
+#alias("_[_]")
+pub fn KnobSchema::at(Self, String) -> KnobMeta
+pub fn KnobSchema::contains(Self, String) -> Bool
+pub fn KnobSchema::fields(Self) -> ArrayView[KnobMeta]
+pub fn KnobSchema::get(Self, String) -> KnobMeta?
+pub fn KnobSchema::iter(Self) -> Iter[KnobMeta]
+pub fn KnobSchema::length(Self) -> Int32
+pub fn KnobSchema::new(Array[KnobMeta]) -> Self
+
 type Merge
 pub fn Merge::names(Self) -> ArrayView[String]
 pub fn Merge::new(Wins) -> Self
 pub fn[V : Eq] Merge::pick(Self, String, V, V?) -> V
-pub fn[T] Merge::settle(Self, OnClash[T], T, T, String) -> T
+#callsite(autofill(loc))
+pub fn[T] Merge::settle(Self, OnClash[T], T, T, String, loc~ : SourceLoc) -> T
 pub fn[V : Eq] Merge::union(Self, Map[String, V], Map[String, V]) -> Map[String, V]
 
 pub(all) enum OnClash[T] {
@@ -33,7 +57,8 @@ pub(all) enum OnClash[T] {
   Panic
   Handle((Clash[T]) -> T)
 }
-pub fn[T] OnClash::settle(Self[T], T, T, Array[String], String) -> T
+#callsite(autofill(loc))
+pub fn[T] OnClash::settle(Self[T], T, T, Array[String], String, loc~ : SourceLoc) -> T
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Wins {

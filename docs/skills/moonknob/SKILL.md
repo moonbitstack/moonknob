@@ -64,3 +64,6 @@ use; `Panic` aborts.
 - Each function documents its own defaults for `wins` and `clash`; they are not
   the same everywhere. A JWT signer, for instance, defaults to `wins=Base` and
   `clash=Panic` so that `extra` cannot rewrite the algorithm in the header.
+- `OnClash::settle` and `Merge::settle` auto-capture caller `SourceLoc` via
+  `#callsite(autofill(loc))`, and `KnobMeta`/`KnobSchema` (`schema["name"]`)
+  provide lightweight config schema introspection without reflection.

@@ -3,3 +3,7 @@
 // https://axios-http.com/docs/config_defaults
 // https://developer.hashicorp.com/terraform/language/values/variables#variable-definition-precedence
 // https://docs.spring.io/spring-boot/reference/features/external-config.html
+
+import {
+  "moonbitlang/core/bench",
+} for "test"

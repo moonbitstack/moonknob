@@ -115,6 +115,10 @@ assert_eq(heads.to_array(), [
 Key by key under the same two knobs, with the keys of the first side in their
 order and then the new ones of the second.
 
+## Conformance
+
+All passes: algebraic priority/no-false-clash proofs (`moon prove src/laws`), differential union vectors (`scripts/differential/gen_union_vectors.py --check`), and 4-target `--deny-warn` test suite (`moon test --target all`).
+
 ## Licence
 
 Apache-2.0.
