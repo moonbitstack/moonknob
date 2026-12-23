@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonknob"
 
 import {
@@ -31,9 +31,7 @@ pub(all) struct KnobMeta {
 pub fn KnobMeta::new(String, type_name? : String, default_repr? : String, doc? : String, required? : Bool) -> Self
 
 #derive(Eq, @debug.Debug)
-pub struct KnobSchema {
-  // private fields
-}
+type KnobSchema
 #alias("_[_]")
 pub fn KnobSchema::at(Self, String) -> KnobMeta
 pub fn KnobSchema::contains(Self, String) -> Bool

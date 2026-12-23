@@ -26,8 +26,8 @@ pub fn KnobMeta::new(
 ///|
 /// Ordered schema of configuration knobs with O(n) key lookup and `schema["name"]` indexing.
 #derive(Eq, Debug)
-pub struct KnobSchema {
-  priv fields : Array[KnobMeta]
+struct KnobSchema {
+  fields : Array[KnobMeta]
 }
 
 ///|

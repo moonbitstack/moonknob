@@ -1,6 +1,6 @@
 name = "moonbitstack/moonknob"
 
-version = "0.3.1"
+version = "0.4.0"
 
 readme = "README.md"
 
@@ -9,7 +9,6 @@ repository = "https://github.com/moonbitstack/moonknob"
 license = "Apache-2.0"
 
 keywords = [
-  "moonbit",
   "configuration",
   "config",
   "settings",
@@ -25,6 +24,9 @@ keywords = [
   "clash",
   "resolution",
   "policy",
+  "layering",
+  "figment",
+  "viper",
 ]
 
 description = "Which of two settings wins, and what to do when they disagree: the precedence every moonbitstack library shares. Not a configuration loader; that is moonconf."

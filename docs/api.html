@@ -113,10 +113,9 @@ pub(all) struct KnobMeta {
       </div>
     </section>
     <section class="entry" id="KnobSchema">
-      <h3><span class="kind">struct</span>KnobSchema</h3>
+      <h3><span class="kind">type</span>KnobSchema</h3>
       <div class="prose"><p>Ordered schema of configuration knobs with O(n) key lookup and <code>schema["name"]</code> indexing.</p></div>
-<pre class="sig">#derive(Eq, Debug)
-pub struct KnobSchema</pre>
+<pre class="sig">type KnobSchema</pre>
       <div class="member" id="KnobSchema-at">
         <h4><span class="kind">fn</span>KnobSchema::at</h4>
         <pre class="sig">pub fn KnobSchema::at(self : KnobSchema, name : String) -&gt; KnobMeta</pre>
@@ -207,7 +206,8 @@ pub struct KnobSchema</pre>
     <section class="entry" id="OnClash">
       <h3><span class="kind">enum</span>OnClash</h3>
       <div class="prose"><p>What to do when a setting is given twice with different values.</p><p>The same value given twice is not a clash: there is only one answer, and nothing is reported.</p></div>
-<pre class="sig">pub(all) enum OnClash[T] {
+<pre class="sig">#derive(Eq, Debug)
+pub(all) enum OnClash[T] {
   Ignore
   Warn((String) -&gt; Unit)
   Panic

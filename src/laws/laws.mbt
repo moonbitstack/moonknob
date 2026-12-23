@@ -48,5 +48,5 @@ pub fn law_missing_inputs_return_preset(
 ) -> Int32 where {
   proof_ensure: res => res == preset,
 } {
-  pick_law(false, 0, false, 0, preset, wins_extra)
+  pick_law(false, 0, false, 0, 0, wins_extra)
 }
