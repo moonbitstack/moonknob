@@ -3,13 +3,26 @@ package "moonbitstack/moonknob"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
 
 // Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror KnobGuardError {
+  InvalidKnobs(KnobFault)
+}
+pub impl Show for KnobGuardError
 
 // Types and methods
+type Chain[T]
+pub fn[T] Chain::layer(Self[T], Origin, (T, Merge, Provenance) -> T) -> Self[T]
+pub fn[T] Chain::of(T, origin? : Origin) -> Self[T]
+pub fn[T] Chain::profile(Self[T], String, active~ : Bool, (T, Merge, Provenance) -> T) -> Self[T]
+#callsite(autofill(loc))
+pub fn[T] Chain::settle(Self[T], wins? : Wins, clash? : OnClash[T], site? : String, loc~ : SourceLoc) -> (T, Provenance)
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Clash[T] {
   names : Array[String]
@@ -20,31 +33,84 @@ pub fn[T : Eq] Clash::equal(Self[T], Self[T]) -> Bool
 pub fn[T : Eq] Clash::not_equal(Self[T], Self[T]) -> Bool
 pub fn[T : @debug.Debug] Clash::to_repr(Self[T]) -> @debug.Repr
 
-#derive(Eq, @debug.Debug)
+#derive(Default, Eq, @debug.Debug)
+pub(all) struct JsonExplain {
+}
+pub impl ExplainSink for JsonExplain
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct KnobFault {
+  keys : Array[String]
+  reason : String
+  origins : Array[(String, Origin)]
+}
+pub impl Show for KnobFault
+
+#derive(Compare, Default, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct KnobMeta {
   name : String
   type_name : String
   default_repr : String
   doc : String
   required : Bool
+  sensitive : Bool
+  deprecated : String?
 }
-pub fn KnobMeta::new(String, type_name? : String, default_repr? : String, doc? : String, required? : Bool) -> Self
+pub fn KnobMeta::new(String, type_name? : String, default_repr? : String, doc? : String, required? : Bool, sensitive? : Bool, deprecated? : String) -> Self
 
-#derive(Eq, @debug.Debug)
+#derive(Compare, Default, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
 type KnobSchema
 #alias("_[_]")
 pub fn KnobSchema::at(Self, String) -> KnobMeta
 pub fn KnobSchema::contains(Self, String) -> Bool
+pub fn KnobSchema::deprecation_warnings(Self, ArrayView[String]) -> Array[String]
 pub fn KnobSchema::fields(Self) -> ArrayView[KnobMeta]
 pub fn KnobSchema::get(Self, String) -> KnobMeta?
 pub fn KnobSchema::iter(Self) -> Iter[KnobMeta]
 pub fn KnobSchema::length(Self) -> Int32
 pub fn KnobSchema::new(Array[KnobMeta]) -> Self
+pub fn KnobSchema::to_env_template(Self, prefix? : String) -> String
+pub fn KnobSchema::to_json_schema(Self, title? : String) -> String
+pub fn KnobSchema::to_markdown_table(Self) -> String
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct KnobTrace {
+  key : String
+  winner : Origin
+  value_repr : String
+  sensitive : Bool
+  overridden : Array[Origin]
+  clashed : Bool
+}
+
+pub(all) enum ListMerge[T] {
+  Replace
+  Append
+  Prepend
+  Dedupe
+  KeyedMerge((T) -> String, (T, T, Merge) -> T)
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum MapMerge {
+  Shallow
+  Deep
+  StrictDisjoint
+}
+pub impl Default for MapMerge
 
 type Merge
+pub fn Merge::check(Self, Bool, keys~ : Array[String], reason~ : String, prov? : Provenance) -> KnobFault?
+pub fn[T : Mergeable] Merge::combine(Self, T, T, prefix? : String) -> T
+pub fn Merge::ensure(Self, Bool, keys~ : Array[String], reason~ : String, prov? : Provenance) -> Unit raise KnobGuardError
+pub fn Merge::merge_map_deep(Self, Map[String, @json.Json], Map[String, @json.Json], mode? : MapMerge, prefix? : String) -> Map[String, @json.Json]
 pub fn Merge::names(Self) -> ArrayView[String]
 pub fn Merge::new(Wins) -> Self
 pub fn[V : Eq] Merge::pick(Self, String, V, V?) -> V
+pub fn[T : Eq] Merge::pick_list(Self, String, Array[T], Array[T]?, strategy? : ListMerge[T]) -> Array[T]
+pub fn[V : Eq] Merge::pick_ranked(Self, String, Weighted[V], Weighted[V]?) -> Weighted[V]
+pub fn[V : Eq + @debug.Debug] Merge::pick_traced(Self, Provenance, String, V, Origin, V?, Origin, sensitive? : Bool) -> V
+pub fn Merge::scoped_name(String, String) -> String
 #callsite(autofill(loc))
 pub fn[T] Merge::settle(Self, OnClash[T], T, T, String, loc~ : SourceLoc) -> T
 pub fn[V : Eq] Merge::union(Self, Map[String, V], Map[String, V]) -> Map[String, V]
@@ -58,15 +124,87 @@ pub(all) enum OnClash[T] {
 #callsite(autofill(loc))
 pub fn[T] OnClash::settle(Self[T], T, T, Array[String], String, loc~ : SourceLoc) -> T
 
-#derive(Eq, @debug.Debug)
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum Origin {
+  Preset
+  Profile(String)
+  File(path~ : String, line~ : Int32, col~ : Int32)
+  Env(String)
+  Record(String)
+  Flat(param~ : String, loc~ : String)
+  Custom(String)
+}
+#callsite(autofill(loc))
+pub fn Origin::here_flat(String, loc~ : SourceLoc) -> Self
+#callsite(autofill(loc))
+pub fn Origin::here_record(loc~ : SourceLoc) -> Self
+pub fn Origin::label(Self) -> String
+
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum Priority {
+  Default
+  Normal
+  Override
+  Force
+  Custom(Int32)
+}
+pub fn Priority::rank(Self) -> Int32
+pub fn Priority::stronger_than(Self, Self) -> Bool
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+type Provenance
+#alias("_[_]")
+pub fn Provenance::at(Self, String) -> KnobTrace
+pub fn Provenance::clashes(Self) -> Array[KnobTrace]
+pub fn Provenance::contains(Self, String) -> Bool
+pub fn Provenance::explain(Self, &ExplainSink, schema? : KnobSchema) -> String
+pub fn Provenance::get(Self, String) -> KnobTrace?
+pub fn Provenance::iter(Self) -> Iter[KnobTrace]
+pub fn Provenance::length(Self) -> Int32
+pub fn Provenance::new() -> Self
+pub fn Provenance::record(Self, String, Origin, String, overridden? : Array[Origin], clashed? : Bool, sensitive? : Bool) -> Unit
+pub fn Provenance::to_table(Self, schema? : KnobSchema) -> String
+
+#derive(Default, Eq, @debug.Debug)
+pub(all) struct TableExplain {
+}
+pub impl ExplainSink for TableExplain
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Weighted[T] {
+  value : T
+  priority : Priority
+  origin : Origin
+}
+pub fn[T] Weighted::mk_default(T, origin? : Origin) -> Self[T]
+pub fn[T] Weighted::mk_force(T, origin? : Origin) -> Self[T]
+pub fn[T] Weighted::mk_normal(T, origin? : Origin) -> Self[T]
+pub fn[T] Weighted::mk_override(T, origin? : Origin) -> Self[T]
+pub fn[T] Weighted::new(T, priority? : Priority, origin? : Origin) -> Self[T]
+
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum Wins {
   Base
   Extra
 }
+pub fn Wins::compare(Self, Self) -> Int32
+pub fn Wins::default() -> Self
 pub fn Wins::equal(Self, Self) -> Bool
+pub fn Wins::flip(Self) -> Self
+pub fn Wins::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn Wins::hash_combine(Self, Hasher) -> Unit
 pub fn Wins::not_equal(Self, Self) -> Bool
+pub fn Wins::to_json(Self) -> @json.Json
 pub fn Wins::to_repr(Self) -> @debug.Repr
+pub impl Default for Wins
 
 // Type aliases
 
 // Traits
+pub(open) trait ExplainSink {
+  fn explain_provenance(Self, Provenance, KnobSchema?) -> String
+}
+
+pub(open) trait Mergeable {
+  fn merge_into(Self, Self, Merge, String) -> Self
+}

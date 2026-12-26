@@ -5,5 +5,9 @@
 // https://docs.spring.io/spring-boot/reference/features/external-config.html
 
 import {
+  "moonbitlang/core/json",
+}
+
+import {
   "moonbitlang/core/bench",
 } for "test"

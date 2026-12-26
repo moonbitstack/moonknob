@@ -66,4 +66,11 @@ use; `Panic` aborts.
   `clash=Panic` so that `extra` cannot rewrite the algorithm in the header.
 - `OnClash::settle` and `Merge::settle` auto-capture caller `SourceLoc` via
   `#callsite(autofill(loc))`, and `KnobMeta`/`KnobSchema` (`schema["name"]`)
-  provide lightweight config schema introspection without reflection.
+  provide zero-dependency schema introspection plus `to_json_schema`,
+  `to_markdown_table`, `to_env_template`, and `deprecation_warnings`.
+- Use `Provenance` + `Merge::pick_traced` (with `TableExplain`/`JsonExplain` or
+  custom `ExplainSink`) to audit winning/overridden `Origin`s while masking
+  `sensitive=true` secrets; use `Priority`/`Weighted` + `Merge::pick_ranked` for
+  `Force`/`Override`/`Normal`/`Default` ranks; use `ListMerge`/`MapMerge` for
+  `pick_list`/`merge_map_deep`; use `Mergeable` + `Chain` + `Merge::check`/
+  `Merge::ensure` for structured multi-layer cascades and cross-knob invariants.

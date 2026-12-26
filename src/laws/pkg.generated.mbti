@@ -2,9 +2,17 @@
 package "moonbitstack/moonknob/laws"
 
 // Values
+pub fn law_cascade_associative(Int32, Bool, Int32, Bool, Int32) -> Bool
+
 pub fn law_equal_inputs_agree_across_wins(Int32, Int32, Int32) -> Bool
 
+pub fn law_idempotent_same_value_no_clash(Int32, Int32, Bool) -> Bool
+
 pub fn law_missing_inputs_return_preset(Int32, Bool) -> Int32
+
+pub fn law_priority_force_dominates_normal(Int32, Int32, Bool) -> Bool
+
+pub fn law_provenance_winner_matches_value(Bool, Int32, Bool, Int32, Int32, Bool) -> Bool
 
 // Errors
 

@@ -115,9 +115,49 @@ assert_eq(heads.to_array(), [
 Key by key under the same two knobs, with the keys of the first side in their
 order and then the new ones of the second.
 
+## Provenance, priority ranks, deep containers and schema export
+
+Record where every setting won (`Origin` / `Provenance`) with automatic masking
+of `sensitive` keys, lock policies with `Priority::Force`, merge lists and
+nested JSON maps, cascade multi-layer `Chain`s with post-merge `Merge::check`,
+and export `KnobSchema` directly to JSON Schema, Markdown tables, or `.env`
+templates with zero external dependencies:
+
+```moonbit
+let pm = @moonknob.Merge::new(Extra)
+let prov = @moonknob.Provenance::new()
+let token = pm.pick_traced(
+  prov,
+  "api_token",
+  "dev",
+  Preset,
+  Some("secret-token"),
+  Env("API_TOKEN"),
+  sensitive=true,
+)
+assert_eq(token, "secret-token")
+assert_eq(prov.to_table().contains("secret-token"), false)
+
+let locked = @moonknob.Weighted::mk_force(true, origin=Env("FORCE_TLS"))
+let caller = @moonknob.Weighted::mk_normal(false, origin=Profile("dev"))
+assert_eq(pm.pick_ranked("tls", locked, Some(caller)).value, true)
+
+let schema = @moonknob.KnobSchema::new([
+  @moonknob.KnobMeta::new(
+    "timeout",
+    type_name="Int32",
+    default_repr="30",
+    doc="Request timeout in seconds",
+  ),
+  @moonknob.KnobMeta::new("api_token", sensitive=true, required=true),
+])
+assert_eq(schema.to_json_schema(title="App").contains("\"integer\""), true)
+assert_eq(schema.to_env_template(prefix="APP").contains("APP_TIMEOUT=30"), true)
+```
+
 ## Conformance
 
-All passes: algebraic priority/no-false-clash proofs (`moon prove src/laws`), differential union vectors (`scripts/differential/gen_union_vectors.py --check`), and 4-target `--deny-warn` test suite (`moon test --target all`).
+All passes: six algebraic priority, idempotence, cascade, and provenance proofs (`moon prove src/laws`), differential union vectors (`scripts/differential/gen_union_vectors.py --check`), and 4-target `--deny-warn` test suite (`moon test --target all`).
 
 ## Licence
 

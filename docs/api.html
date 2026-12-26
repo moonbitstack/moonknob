@@ -36,11 +36,25 @@
   <aside class="itinerary">
     <p class="label">In this page</p>
     <ol>
+      <li><a href="#Chain">Chain</a></li>
       <li><a href="#Clash">Clash</a></li>
+      <li><a href="#ExplainSink">ExplainSink</a></li>
+      <li><a href="#JsonExplain">JsonExplain</a></li>
+      <li><a href="#KnobFault">KnobFault</a></li>
+      <li><a href="#KnobGuardError">KnobGuardError</a></li>
       <li><a href="#KnobMeta">KnobMeta</a></li>
       <li><a href="#KnobSchema">KnobSchema</a></li>
+      <li><a href="#KnobTrace">KnobTrace</a></li>
+      <li><a href="#ListMerge">ListMerge</a></li>
+      <li><a href="#MapMerge">MapMerge</a></li>
       <li><a href="#Merge">Merge</a></li>
+      <li><a href="#Mergeable">Mergeable</a></li>
       <li><a href="#OnClash">OnClash</a></li>
+      <li><a href="#Origin">Origin</a></li>
+      <li><a href="#Priority">Priority</a></li>
+      <li><a href="#Provenance">Provenance</a></li>
+      <li><a href="#TableExplain">TableExplain</a></li>
+      <li><a href="#Weighted">Weighted</a></li>
       <li><a href="#Wins">Wins</a></li>
     </ol>
   </aside>
@@ -57,6 +71,46 @@
         <code>OnClash</code> says what happens when the two disagree.</p>
     </div>
 
+    <section class="entry" id="Chain">
+      <h3><span class="kind">type</span>Chain</h3>
+      <div class="prose"><p>Multi-layer traced configuration cascade (<code>Preset &lt; Profile &lt; File &lt; Env &lt; Record &lt; Flat</code>).</p></div>
+<pre class="sig">type Chain[T]</pre>
+      <div class="member" id="Chain-layer">
+        <h4><span class="kind">fn</span>Chain::layer</h4>
+        <pre class="sig">pub fn[T] Chain::layer(
+  self : Chain[T],
+  origin : Origin,
+  patch : (T, Merge, Provenance) -&gt; T,
+) -&gt; Chain[T]</pre>
+        <div class="prose"><p>Appends a layer patch tagged with <code>origin</code>.</p></div>
+      </div>
+      <div class="member" id="Chain-of">
+        <h4><span class="kind">fn</span>Chain::of</h4>
+        <pre class="sig">pub fn[T] Chain::of(preset : T, origin~ : Origin = Preset) -&gt; Chain[T]</pre>
+        <div class="prose"><p>Starts a cascade chain from <code>preset</code>.</p></div>
+      </div>
+      <div class="member" id="Chain-profile">
+        <h4><span class="kind">fn</span>Chain::profile</h4>
+        <pre class="sig">pub fn[T] Chain::profile(
+  self : Chain[T],
+  name : String,
+  active~ : Bool,
+  patch : (T, Merge, Provenance) -&gt; T,
+) -&gt; Chain[T]</pre>
+        <div class="prose"><p>Conditionally appends a named <code>Profile</code> layer when <code>active</code> is <code>true</code>.</p></div>
+      </div>
+      <div class="member" id="Chain-settle">
+        <h4><span class="kind">fn</span>Chain::settle</h4>
+        <pre class="sig">pub fn[T] Chain::settle(
+  self : Chain[T],
+  wins~ : Wins = Extra,
+  clash~ : OnClash[T] = Ignore,
+  site~ : String = "moonknob.chain",
+  loc~ : SourceLoc,
+) -&gt; (T, Provenance)</pre>
+        <div class="prose"><p>Executes every layer in order and settles clashes, returning <code>(value, provenance)</code>.</p></div>
+      </div>
+    </section>
     <section class="entry" id="Clash">
       <h3><span class="kind">struct</span>Clash</h3>
       <div class="prose"><p>Settings given twice with different values, as <code>Handle</code> receives them.</p></div>
@@ -80,16 +134,66 @@ pub(all) struct Clash[T] {
         <li id="Clash-to_repr"><code>pub fn[T : @debug.Debug] Clash::to_repr(Self[T]) -&gt; @debug.Repr</code></li>
       </ul>
     </section>
+    <section class="entry" id="ExplainSink">
+      <h3><span class="kind">trait</span>ExplainSink</h3>
+      <div class="prose"><p>Open audit rendering sink for configuration provenance reports.</p></div>
+<pre class="sig">pub(open) trait ExplainSink {
+  fn explain_provenance(Self, Provenance, KnobSchema?) -&gt; String
+}</pre>
+      <table class="members">
+        <tbody>
+          <tr id="ExplainSink-fn"><th>fn explain_provenance(Self, Provenance, KnobSchema?) -&gt; String</th><td></td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="entry" id="JsonExplain">
+      <h3><span class="kind">struct</span>JsonExplain</h3>
+      <div class="prose"><p>Built-in JSON <code>ExplainSink</code> masking all sensitive entries.</p></div>
+<pre class="sig">#derive(Default, Eq, Debug)
+pub(all) struct JsonExplain</pre>
+    </section>
+    <section class="entry" id="KnobFault">
+      <h3><span class="kind">struct</span>KnobFault</h3>
+      <div class="prose"><p>Cross-knob post-merge invariant violation paired with each involved key's winning origin.</p></div>
+<pre class="sig">#derive(Eq, Debug, @json.FromJson, @json.ToJson)
+pub(all) struct KnobFault {
+  keys : Array[String]
+  reason : String
+  origins : Array[(String, Origin)]
+}</pre>
+      <table class="members">
+        <tbody>
+          <tr id="KnobFault-keys"><th>keys : Array[String]</th><td></td></tr>
+          <tr id="KnobFault-reason"><th>reason : String</th><td></td></tr>
+          <tr id="KnobFault-origins"><th>origins : Array[(String, Origin)]</th><td></td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="entry" id="KnobGuardError">
+      <h3><span class="kind">suberror</span>KnobGuardError</h3>
+      <div class="prose"><p>Error raised when a post-merge configuration invariant fails.</p></div>
+<pre class="sig">#derive(Eq, Debug)
+pub(all) suberror KnobGuardError {
+  InvalidKnobs(KnobFault)
+}</pre>
+      <table class="members">
+        <tbody>
+          <tr id="KnobGuardError-InvalidKnobs"><th>InvalidKnobs(KnobFault)</th><td></td></tr>
+        </tbody>
+      </table>
+    </section>
     <section class="entry" id="KnobMeta">
       <h3><span class="kind">struct</span>KnobMeta</h3>
       <div class="prose"><p>Declarative metadata descriptor for a single configuration knob (<code>__annotations__</code> / schema introspection).</p></div>
-<pre class="sig">#derive(Eq, Debug)
+<pre class="sig">#derive(Compare, Default, Eq, Hash, Debug, @json.FromJson, @json.ToJson)
 pub(all) struct KnobMeta {
   name : String
   type_name : String
   default_repr : String
   doc : String
   required : Bool
+  sensitive : Bool
+  deprecated : String?
 }</pre>
       <table class="members">
         <tbody>
@@ -98,6 +202,8 @@ pub(all) struct KnobMeta {
           <tr id="KnobMeta-default_repr"><th>default_repr : String</th><td></td></tr>
           <tr id="KnobMeta-doc"><th>doc : String</th><td></td></tr>
           <tr id="KnobMeta-required"><th>required : Bool</th><td></td></tr>
+          <tr id="KnobMeta-sensitive"><th>sensitive : Bool</th><td></td></tr>
+          <tr id="KnobMeta-deprecated"><th>deprecated : String?</th><td></td></tr>
         </tbody>
       </table>
       <div class="member" id="KnobMeta-new">
@@ -108,6 +214,8 @@ pub(all) struct KnobMeta {
   default_repr~ : String = "",
   doc~ : String = "",
   required~ : Bool = false,
+  sensitive~ : Bool = false,
+  deprecated? : String,
 ) -&gt; KnobMeta</pre>
         <div class="prose"></div>
       </div>
@@ -125,6 +233,14 @@ pub(all) struct KnobMeta {
         <h4><span class="kind">fn</span>KnobSchema::contains</h4>
         <pre class="sig">pub fn KnobSchema::contains(self : KnobSchema, name : String) -&gt; Bool</pre>
         <div class="prose"></div>
+      </div>
+      <div class="member" id="KnobSchema-deprecation_warnings">
+        <h4><span class="kind">fn</span>KnobSchema::deprecation_warnings</h4>
+        <pre class="sig">pub fn KnobSchema::deprecation_warnings(
+  self : KnobSchema,
+  used_keys : ArrayView[String],
+) -&gt; Array[String]</pre>
+        <div class="prose"><p>Returns migration messages for any key in <code>used_keys</code> marked deprecated in this schema.</p></div>
       </div>
       <div class="member" id="KnobSchema-fields">
         <h4><span class="kind">fn</span>KnobSchema::fields</h4>
@@ -151,6 +267,87 @@ pub(all) struct KnobMeta {
         <pre class="sig">pub fn KnobSchema::new(fields : Array[KnobMeta]) -&gt; KnobSchema</pre>
         <div class="prose"></div>
       </div>
+      <div class="member" id="KnobSchema-to_env_template">
+        <h4><span class="kind">fn</span>KnobSchema::to_env_template</h4>
+        <pre class="sig">pub fn KnobSchema::to_env_template(
+  self : KnobSchema,
+  prefix~ : String = "",
+) -&gt; String</pre>
+        <div class="prose"><p>Renders this <code>KnobSchema</code> as a <code>.env.example</code> template with comments. Sensitive keys omit real defaults.</p></div>
+      </div>
+      <div class="member" id="KnobSchema-to_json_schema">
+        <h4><span class="kind">fn</span>KnobSchema::to_json_schema</h4>
+        <pre class="sig">pub fn KnobSchema::to_json_schema(
+  self : KnobSchema,
+  title~ : String = "Config",
+) -&gt; String</pre>
+        <div class="prose"><p>Renders this <code>KnobSchema</code> as a zero-dependency JSON Schema Draft 2020-12 document. Sensitive knob defaults are masked as <code>"***"</code>.</p></div>
+      </div>
+      <div class="member" id="KnobSchema-to_markdown_table">
+        <h4><span class="kind">fn</span>KnobSchema::to_markdown_table</h4>
+        <pre class="sig">pub fn KnobSchema::to_markdown_table(self : KnobSchema) -&gt; String</pre>
+        <div class="prose"><p>Renders this <code>KnobSchema</code> as a centered Markdown reference table. Sensitive defaults are masked as <code>"***"</code>.</p></div>
+      </div>
+    </section>
+    <section class="entry" id="KnobTrace">
+      <h3><span class="kind">struct</span>KnobTrace</h3>
+      <div class="prose"><p>Winning origin and override history for a single configuration key.</p></div>
+<pre class="sig">#derive(Eq, Debug, @json.FromJson, @json.ToJson)
+pub(all) struct KnobTrace {
+  key : String
+  winner : Origin
+  value_repr : String
+  sensitive : Bool
+  overridden : Array[Origin]
+  clashed : Bool
+}</pre>
+      <table class="members">
+        <tbody>
+          <tr id="KnobTrace-key"><th>key : String</th><td></td></tr>
+          <tr id="KnobTrace-winner"><th>winner : Origin</th><td></td></tr>
+          <tr id="KnobTrace-value_repr"><th>value_repr : String</th><td></td></tr>
+          <tr id="KnobTrace-sensitive"><th>sensitive : Bool</th><td></td></tr>
+          <tr id="KnobTrace-overridden"><th>overridden : Array[Origin]</th><td></td></tr>
+          <tr id="KnobTrace-clashed"><th>clashed : Bool</th><td></td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="entry" id="ListMerge">
+      <h3><span class="kind">enum</span>ListMerge</h3>
+      <div class="prose"><p>Merge strategy for array/list configuration knobs.</p></div>
+<pre class="sig">pub(all) enum ListMerge[T] {
+  Replace
+  Append
+  Prepend
+  Dedupe
+  KeyedMerge((T) -&gt; String, (T, T, Merge) -&gt; T)
+}</pre>
+      <table class="members">
+        <tbody>
+          <tr id="ListMerge-Replace"><th>Replace</th><td>Whole-list replacement decided by <code>Wins</code> (clashes if lists differ).</td></tr>
+          <tr id="ListMerge-Append"><th>Append</th><td>Keeps <code>base</code> elements followed by <code>given</code> elements.</td></tr>
+          <tr id="ListMerge-Prepend"><th>Prepend</th><td>Places <code>given</code> elements before <code>base</code> elements.</td></tr>
+          <tr id="ListMerge-Dedupe"><th>Dedupe</th><td>Keeps <code>base</code> elements in order and appends unseen <code>given</code> elements.</td></tr>
+          <tr id="ListMerge-KeyedMerge"><th>KeyedMerge((T) -&gt; String, (T, T, Merge) -&gt; T)</th><td>Matches items by key and merges matching items in place, appending new keys.</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="entry" id="MapMerge">
+      <h3><span class="kind">enum</span>MapMerge</h3>
+      <div class="prose"><p>Merge mode for nested configuration maps.</p></div>
+<pre class="sig">#derive(Compare, Eq, Hash, Debug, @json.FromJson, @json.ToJson)
+pub(all) enum MapMerge {
+  Shallow
+  Deep
+  StrictDisjoint
+}</pre>
+      <table class="members">
+        <tbody>
+          <tr id="MapMerge-Shallow"><th>Shallow</th><td>Top-level keys only; nested objects are replaced atomically.</td></tr>
+          <tr id="MapMerge-Deep"><th>Deep</th><td>Recursively merges nested JSON objects and reports dotted clash paths (<code>"a.b.c"</code>).</td></tr>
+          <tr id="MapMerge-StrictDisjoint"><th>StrictDisjoint</th><td>Any shared key across both maps is recorded as a clash even when values match.</td></tr>
+        </tbody>
+      </table>
     </section>
     <section class="entry" id="Merge">
       <h3><span class="kind">type</span>Merge</h3>
@@ -161,6 +358,49 @@ pub(all) struct KnobMeta {
   assert_eq(merge.names().to_owned(), ["timeout"])
 }</pre></div>
 <pre class="sig">type Merge</pre>
+      <div class="member" id="Merge-check">
+        <h4><span class="kind">fn</span>Merge::check</h4>
+        <pre class="sig">pub fn Merge::check(
+  self : Merge,
+  ok : Bool,
+  keys~ : Array[String],
+  reason~ : String,
+  prov? : Provenance,
+) -&gt; KnobFault?</pre>
+        <div class="prose"><p>Evaluates a post-merge cross-knob invariant, returning <code>None</code> when satisfied or a <code>KnobFault</code> populated with each involved key's winning origin from <code>prov</code>.</p></div>
+      </div>
+      <div class="member" id="Merge-combine">
+        <h4><span class="kind">fn</span>Merge::combine</h4>
+        <pre class="sig">pub fn[T : Mergeable] Merge::combine(
+  self : Merge,
+  base : T,
+  extra : T,
+  prefix~ : String = "",
+) -&gt; T</pre>
+        <div class="prose"><p>Combines two <code>Mergeable</code> configurations under optional dotted <code>prefix</code>.</p></div>
+      </div>
+      <div class="member" id="Merge-ensure">
+        <h4><span class="kind">fn</span>Merge::ensure</h4>
+        <pre class="sig">pub fn Merge::ensure(
+  self : Merge,
+  ok : Bool,
+  keys~ : Array[String],
+  reason~ : String,
+  prov? : Provenance,
+) -&gt; Unit raise KnobGuardError</pre>
+        <div class="prose"><p>Raises <code>KnobGuardError::InvalidKnobs</code> if <code>ok</code> is <code>false</code>.</p></div>
+      </div>
+      <div class="member" id="Merge-merge_map_deep">
+        <h4><span class="kind">fn</span>Merge::merge_map_deep</h4>
+        <pre class="sig">pub fn Merge::merge_map_deep(
+  self : Merge,
+  base : Map[String, Json],
+  extra : Map[String, Json],
+  mode~ : MapMerge = Deep,
+  prefix~ : String = "",
+) -&gt; Map[String, Json]</pre>
+        <div class="prose"><p>Recursively merges two JSON maps according to <code>mode</code>, reporting leaf clash paths prefixed by <code>prefix</code> (joined with <code>"."</code>) into <code>self</code>.</p></div>
+      </div>
       <div class="member" id="Merge-names">
         <h4><span class="kind">fn</span>Merge::names</h4>
         <pre class="sig">pub fn Merge::names(self : Merge) -&gt; ArrayView[String]</pre>
@@ -180,6 +420,46 @@ pub(all) struct KnobMeta {
   given : V?,
 ) -&gt; V</pre>
         <div class="prose"><p>One setting. <code>given</code> is <code>None</code> when the caller did not give it, and then <code>base</code> stands; a value equal to <code>base</code> stands without being a clash.</p></div>
+      </div>
+      <div class="member" id="Merge-pick_list">
+        <h4><span class="kind">fn</span>Merge::pick_list</h4>
+        <pre class="sig">pub fn[T : Eq] Merge::pick_list(
+  self : Merge,
+  name : String,
+  base : Array[T],
+  given : Array[T]?,
+  strategy~ : ListMerge[T] = Replace,
+) -&gt; Array[T]</pre>
+        <div class="prose"><p>Merges two list settings according to <code>strategy</code>.</p></div>
+      </div>
+      <div class="member" id="Merge-pick_ranked">
+        <h4><span class="kind">fn</span>Merge::pick_ranked</h4>
+        <pre class="sig">pub fn[V : Eq] Merge::pick_ranked(
+  self : Merge,
+  name : String,
+  base : Weighted[V],
+  given : Weighted[V]?,
+) -&gt; Weighted[V]</pre>
+        <div class="prose"><p>Merges two rank-weighted values. A strictly stronger priority wins without recording a clash; equal priority with different values records a clash and resolves by <code>self.wins</code>.</p></div>
+      </div>
+      <div class="member" id="Merge-pick_traced">
+        <h4><span class="kind">fn</span>Merge::pick_traced</h4>
+        <pre class="sig">pub fn[V : Eq + Debug] Merge::pick_traced(
+  self : Merge,
+  prov : Provenance,
+  name : String,
+  base : V,
+  base_origin : Origin,
+  given : V?,
+  given_origin : Origin,
+  sensitive~ : Bool = false,
+) -&gt; V</pre>
+        <div class="prose"><p>Picks one setting like <code>Merge::pick</code> while recording its winning and overridden origins into <code>prov</code>.</p></div>
+      </div>
+      <div class="member" id="Merge-scoped_name">
+        <h4><span class="kind">fn</span>Merge::scoped_name</h4>
+        <pre class="sig">pub fn Merge::scoped_name(prefix : String, field : String) -&gt; String</pre>
+        <div class="prose"><p>Joins a parent prefix and child field name with <code>"."</code> when <code>prefix</code> is non-empty.</p></div>
       </div>
       <div class="member" id="Merge-settle">
         <h4><span class="kind">fn</span>Merge::settle</h4>
@@ -203,11 +483,22 @@ pub(all) struct KnobMeta {
         <div class="prose"><p>Two maps as one: every key of both, in the order <code>base</code> then <code>extra</code> has them, with <code>wins</code> deciding a key they both hold with different values.</p></div>
       </div>
     </section>
+    <section class="entry" id="Mergeable">
+      <h3><span class="kind">trait</span>Mergeable</h3>
+      <div class="prose"><p>Open structured configuration contract enabling recursive nested config merges.</p></div>
+<pre class="sig">pub(open) trait Mergeable {
+  fn merge_into(Self, Self, Merge, String) -&gt; Self
+}</pre>
+      <table class="members">
+        <tbody>
+          <tr id="Mergeable-fn"><th>fn merge_into(Self, Self, Merge, String) -&gt; Self</th><td></td></tr>
+        </tbody>
+      </table>
+    </section>
     <section class="entry" id="OnClash">
       <h3><span class="kind">enum</span>OnClash</h3>
       <div class="prose"><p>What to do when a setting is given twice with different values.</p><p>The same value given twice is not a clash: there is only one answer, and nothing is reported.</p></div>
-<pre class="sig">#derive(Eq, Debug)
-pub(all) enum OnClash[T] {
+<pre class="sig">pub(all) enum OnClash[T] {
   Ignore
   Warn((String) -&gt; Unit)
   Panic
@@ -236,10 +527,212 @@ choice about configuration.</td></tr>
         <div class="prose"><p>What a function ends up with, given what it started from, the two laid together, and the settings that disagreed. With no names there was no clash, and <code>merged</code> comes back whatever <code>self</code> is.</p><p><code>site</code> is the call and its two sources, for the warning and the abort: <code>"jwt.verify: policy and arguments"</code>.</p></div>
       </div>
     </section>
+    <section class="entry" id="Origin">
+      <h3><span class="kind">enum</span>Origin</h3>
+      <div class="prose"><p>Where a configuration setting came from in a layered merge.</p></div>
+<pre class="sig">#derive(Compare, Eq, Hash, Debug, @json.FromJson, @json.ToJson)
+pub(all) enum Origin {
+  Preset
+  Profile(String)
+  File(path~ : String, line~ : Int32, col~ : Int32)
+  Env(String)
+  Record(String)
+  Flat(param~ : String, loc~ : String)
+  Custom(String)
+}</pre>
+      <table class="members">
+        <tbody>
+          <tr id="Origin-Preset"><th>Preset</th><td>Library default preset.</td></tr>
+          <tr id="Origin-Profile"><th>Profile(String)</th><td>Named environment profile (e.g. <code>"prod"</code>).</td></tr>
+          <tr id="Origin-File"><th>File(path~ : String, line~ : Int32, col~ : Int32)</th><td>Source file with 1-based line and column coordinates.</td></tr>
+          <tr id="Origin-Env"><th>Env(String)</th><td>Environment variable name.</td></tr>
+          <tr id="Origin-Record"><th>Record(String)</th><td>Configuration record passed at a call site.</td></tr>
+          <tr id="Origin-Flat"><th>Flat(param~ : String, loc~ : String)</th><td>Per-call flat argument with parameter name and call-site location.</td></tr>
+          <tr id="Origin-Custom"><th>Custom(String)</th><td>User-defined custom origin label.</td></tr>
+        </tbody>
+      </table>
+      <div class="member" id="Origin-here_flat">
+        <h4><span class="kind">fn</span>Origin::here_flat</h4>
+        <pre class="sig">pub fn Origin::here_flat(param : String, loc~ : SourceLoc) -&gt; Origin</pre>
+        <div class="prose"><p>Captures a <code>Flat</code> origin from the current call site.</p></div>
+      </div>
+      <div class="member" id="Origin-here_record">
+        <h4><span class="kind">fn</span>Origin::here_record</h4>
+        <pre class="sig">pub fn Origin::here_record(loc~ : SourceLoc) -&gt; Origin</pre>
+        <div class="prose"><p>Captures a <code>Record</code> origin from the current call site.</p></div>
+      </div>
+      <div class="member" id="Origin-label">
+        <h4><span class="kind">fn</span>Origin::label</h4>
+        <pre class="sig">pub fn Origin::label(self : Origin) -&gt; String</pre>
+        <div class="prose"><p>Concise human-readable label for diagnostics and audit tables.</p></div>
+      </div>
+    </section>
+    <section class="entry" id="Priority">
+      <h3><span class="kind">enum</span>Priority</h3>
+      <div class="prose"><p>Explicit authority rank (<code>Force</code> &lt; <code>Override</code> &lt; <code>Normal</code> &lt; <code>Default</code>). Lower numeric rank strictly dominates higher numeric rank regardless of <code>Wins</code>.</p></div>
+<pre class="sig">#derive(Compare, Eq, Hash, Debug, @json.FromJson, @json.ToJson)
+pub(all) enum Priority {
+  Default
+  Normal
+  Override
+  Force
+  Custom(Int32)
+}</pre>
+      <table class="members">
+        <tbody>
+          <tr id="Priority-Default"><th>Default</th><td>Soft default (rank 1000).</td></tr>
+          <tr id="Priority-Normal"><th>Normal</th><td>Standard value (rank 100).</td></tr>
+          <tr id="Priority-Override"><th>Override</th><td>Elevated override (rank 50).</td></tr>
+          <tr id="Priority-Force"><th>Force</th><td>Hard policy lock (rank 0).</td></tr>
+          <tr id="Priority-Custom"><th>Custom(Int32)</th><td>Custom numeric rank (lower number = stronger authority).</td></tr>
+        </tbody>
+      </table>
+      <div class="member" id="Priority-rank">
+        <h4><span class="kind">fn</span>Priority::rank</h4>
+        <pre class="sig">pub fn Priority::rank(self : Priority) -&gt; Int32</pre>
+        <div class="prose"><p>Numeric authority rank (lower dominates).</p></div>
+      </div>
+      <div class="member" id="Priority-stronger_than">
+        <h4><span class="kind">fn</span>Priority::stronger_than</h4>
+        <pre class="sig">pub fn Priority::stronger_than(self : Priority, other : Priority) -&gt; Bool</pre>
+        <div class="prose"><p>Returns <code>true</code> if <code>self</code> strictly dominates <code>other</code>.</p></div>
+      </div>
+    </section>
+    <section class="entry" id="Provenance">
+      <h3><span class="kind">type</span>Provenance</h3>
+      <div class="prose"><p>Field-level provenance ledger recording winners and overridden origins.</p></div>
+<pre class="sig">type Provenance</pre>
+      <div class="member" id="Provenance-at">
+        <h4><span class="kind">fn</span>Provenance::at</h4>
+        <pre class="sig">pub fn Provenance::at(self : Provenance, key : String) -&gt; KnobTrace</pre>
+        <div class="prose"><p>Indexed provenance lookup (<code>prov["timeout"]</code>); aborts if missing.</p></div>
+      </div>
+      <div class="member" id="Provenance-clashes">
+        <h4><span class="kind">fn</span>Provenance::clashes</h4>
+        <pre class="sig">pub fn Provenance::clashes(self : Provenance) -&gt; Array[KnobTrace]</pre>
+        <div class="prose"><p>Returns all recorded entries where two layers disagreed with different values.</p></div>
+      </div>
+      <div class="member" id="Provenance-contains">
+        <h4><span class="kind">fn</span>Provenance::contains</h4>
+        <pre class="sig">pub fn Provenance::contains(self : Provenance, key : String) -&gt; Bool</pre>
+        <div class="prose"><p>Returns <code>true</code> when <code>key</code> has been recorded.</p></div>
+      </div>
+      <div class="member" id="Provenance-explain">
+        <h4><span class="kind">fn</span>Provenance::explain</h4>
+        <pre class="sig">pub fn Provenance::explain(
+  self : Provenance,
+  sink : &amp;ExplainSink,
+  schema? : KnobSchema,
+) -&gt; String</pre>
+        <div class="prose"><p>Renders this provenance ledger through any <code>ExplainSink</code>.</p></div>
+      </div>
+      <div class="member" id="Provenance-get">
+        <h4><span class="kind">fn</span>Provenance::get</h4>
+        <pre class="sig">pub fn Provenance::get(self : Provenance, key : String) -&gt; KnobTrace?</pre>
+        <div class="prose"><p>Looks up the trace of <code>key</code>, or <code>None</code> if absent.</p></div>
+      </div>
+      <div class="member" id="Provenance-iter">
+        <h4><span class="kind">fn</span>Provenance::iter</h4>
+        <pre class="sig">pub fn Provenance::iter(self : Provenance) -&gt; Iter[KnobTrace]</pre>
+        <div class="prose"><p>Iterates over tracked key traces in insertion order.</p></div>
+      </div>
+      <div class="member" id="Provenance-length">
+        <h4><span class="kind">fn</span>Provenance::length</h4>
+        <pre class="sig">pub fn Provenance::length(self : Provenance) -&gt; Int32</pre>
+        <div class="prose"><p>Number of tracked keys in this provenance ledger.</p></div>
+      </div>
+      <div class="member" id="Provenance-new">
+        <h4><span class="kind">fn</span>Provenance::new</h4>
+        <pre class="sig">pub fn Provenance::new() -&gt; Provenance</pre>
+        <div class="prose"><p>Creates an empty provenance ledger.</p></div>
+      </div>
+      <div class="member" id="Provenance-record">
+        <h4><span class="kind">fn</span>Provenance::record</h4>
+        <pre class="sig">pub fn Provenance::record(
+  self : Provenance,
+  key : String,
+  winner : Origin,
+  value_repr : String,
+  overridden~ : Array[Origin] = [],
+  clashed~ : Bool = false,
+  sensitive~ : Bool = false,
+) -&gt; Unit</pre>
+        <div class="prose"><p>Records or updates the winning value and origin for <code>key</code>.</p></div>
+      </div>
+      <div class="member" id="Provenance-to_table">
+        <h4><span class="kind">fn</span>Provenance::to_table</h4>
+        <pre class="sig">pub fn Provenance::to_table(self : Provenance, schema? : KnobSchema) -&gt; String</pre>
+        <div class="prose"><p>Convenience tabular audit output masking sensitive keys.</p></div>
+      </div>
+    </section>
+    <section class="entry" id="TableExplain">
+      <h3><span class="kind">struct</span>TableExplain</h3>
+      <div class="prose"><p>Built-in tabular <code>ExplainSink</code> for <code>--explain-config</code> diagnostics.</p></div>
+<pre class="sig">#derive(Default, Eq, Debug)
+pub(all) struct TableExplain</pre>
+    </section>
+    <section class="entry" id="Weighted">
+      <h3><span class="kind">struct</span>Weighted</h3>
+      <div class="prose"><p>A configuration value paired with its explicit priority rank and origin.</p></div>
+<pre class="sig">#derive(Eq, Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Weighted[T] {
+  value : T
+  priority : Priority
+  origin : Origin
+}</pre>
+      <table class="members">
+        <tbody>
+          <tr id="Weighted-value"><th>value : T</th><td></td></tr>
+          <tr id="Weighted-priority"><th>priority : Priority</th><td></td></tr>
+          <tr id="Weighted-origin"><th>origin : Origin</th><td></td></tr>
+        </tbody>
+      </table>
+      <div class="member" id="Weighted-mk_default">
+        <h4><span class="kind">fn</span>Weighted::mk_default</h4>
+        <pre class="sig">pub fn[T] Weighted::mk_default(
+  value : T,
+  origin~ : Origin = Preset,
+) -&gt; Weighted[T]</pre>
+        <div class="prose"><p>Soft default value (<code>Priority::Default</code>).</p></div>
+      </div>
+      <div class="member" id="Weighted-mk_force">
+        <h4><span class="kind">fn</span>Weighted::mk_force</h4>
+        <pre class="sig">pub fn[T] Weighted::mk_force(
+  value : T,
+  origin~ : Origin = Preset,
+) -&gt; Weighted[T]</pre>
+        <div class="prose"><p>Hard policy lock value (<code>Priority::Force</code>).</p></div>
+      </div>
+      <div class="member" id="Weighted-mk_normal">
+        <h4><span class="kind">fn</span>Weighted::mk_normal</h4>
+        <pre class="sig">pub fn[T] Weighted::mk_normal(
+  value : T,
+  origin~ : Origin = Preset,
+) -&gt; Weighted[T]</pre>
+        <div class="prose"><p>Standard priority value (<code>Priority::Normal</code>).</p></div>
+      </div>
+      <div class="member" id="Weighted-mk_override">
+        <h4><span class="kind">fn</span>Weighted::mk_override</h4>
+        <pre class="sig">pub fn[T] Weighted::mk_override(
+  value : T,
+  origin~ : Origin = Preset,
+) -&gt; Weighted[T]</pre>
+        <div class="prose"><p>Elevated override value (<code>Priority::Override</code>).</p></div>
+      </div>
+      <div class="member" id="Weighted-new">
+        <h4><span class="kind">fn</span>Weighted::new</h4>
+        <pre class="sig">pub fn[T] Weighted::new(
+  value : T,
+  priority~ : Priority = Normal,
+  origin~ : Origin = Preset,
+) -&gt; Weighted[T]</pre>
+        <div class="prose"><p>Constructs a <code>Weighted</code> value with explicit priority and origin.</p></div>
+      </div>
+    </section>
     <section class="entry" id="Wins">
       <h3><span class="kind">enum</span>Wins</h3>
       <div class="prose"><p>Which side wins when a setting is given twice: once in what a function starts from, once in what the caller lays over it.</p><p>A function that takes a configuration record usually takes flat arguments beside it, one per setting a caller changes often, and the more specific of the two is applied last: library preset, then the record, then this call's arguments. That is <code>Extra</code>. <code>Base</code> turns it round for a function whose starting point is an authority rather than a default, such as the header a signature is about to be made under.</p></div>
-<pre class="sig">#derive(Eq, Debug)
+<pre class="sig">#derive(Compare, Eq, Hash, Debug, @json.FromJson, @json.ToJson)
 pub(all) enum Wins {
   Base
   Extra
@@ -250,10 +743,20 @@ pub(all) enum Wins {
           <tr id="Wins-Extra"><th>Extra</th><td>What is laid over it: this call's arguments, or the caller's <code>extra</code>.</td></tr>
         </tbody>
       </table>
+      <div class="member" id="Wins-flip">
+        <h4><span class="kind">fn</span>Wins::flip</h4>
+        <pre class="sig">pub fn Wins::flip(self : Wins) -&gt; Wins</pre>
+        <div class="prose"><p>Reverses the precedence direction (<code>Base</code> becomes <code>Extra</code> and vice versa).</p></div>
+      </div>
       <p class="traits-label">From the derive</p>
       <ul class="traits">
+        <li id="Wins-compare"><code>pub fn Wins::compare(Self, Self) -&gt; Int32</code></li>
+        <li id="Wins-default"><code>pub fn Wins::default() -&gt; Self</code></li>
         <li id="Wins-equal"><code>pub fn Wins::equal(Self, Self) -&gt; Bool</code></li>
+        <li id="Wins-from_json"><code>pub fn Wins::from_json(@json.Json, @json.DecodeContext) -&gt; Self raise @json.JsonDecodeError</code></li>
+        <li id="Wins-hash_combine"><code>pub fn Wins::hash_combine(Self, Hasher) -&gt; Unit</code></li>
         <li id="Wins-not_equal"><code>pub fn Wins::not_equal(Self, Self) -&gt; Bool</code></li>
+        <li id="Wins-to_json"><code>pub fn Wins::to_json(Self) -&gt; @json.Json</code></li>
         <li id="Wins-to_repr"><code>pub fn Wins::to_repr(Self) -&gt; @debug.Repr</code></li>
       </ul>
     </section>

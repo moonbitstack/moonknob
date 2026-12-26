@@ -22,9 +22,9 @@ TEMPLATE = ROOT / "scripts" / "api.template.html"
 OUT = ROOT / "docs" / "api.html"
 
 DECL = re.compile(r"^pub fn\s*(?:\[[^\]]*\]\s*)?([A-Za-z_]\w*)(?:::(\w+))?\s*\(")
-TYPE_DECL = re.compile(r"^(pub(?:\([a-z]+\))?\s+)?(struct|enum)\s+([A-Z]\w*)")
+TYPE_DECL = re.compile(r"^(pub(?:\([a-z]+\))?\s+)?(struct|enum|suberror|trait)\s+([A-Z]\w*)")
 NAME = re.compile(r"^([A-Za-z_]\w*)")
-DERIVED = ("equal", "not_equal", "compare", "hash", "hash_combine", "to_string", "output", "to_repr")
+DERIVED = ("equal", "not_equal", "compare", "hash", "hash_combine", "default", "to_string", "output", "to_repr", "to_json", "from_json")
 
 
 def read(path):
@@ -125,7 +125,7 @@ def interface():
         if line.startswith("#derive("):
             derives = [part.strip().replace("@debug.", "") for part in line[8:-1].split(",")]
             continue
-        found = re.match(r"^pub(?:\((?:all|open)\))?\s+(struct|enum|suberror)\s+(\w+)(\[[^\]]*\])?", line)
+        found = re.match(r"^pub(?:\((?:all|open)\))?\s+(struct|enum|suberror|trait)\s+(\w+)(\[[^\]]*\])?", line)
         if found:
             block = {
                 "kind": found.group(1),
@@ -139,7 +139,7 @@ def interface():
                 items.append(block)
                 block = None
             continue
-        found = re.match(r"^type (\w+)$", line)
+        found = re.match(r"^type (\w+)(?:\[[^\]]*\])?$", line)
         if found:
             items.append({"kind": "type", "name": found.group(1), "sig": line, "members": [], "derives": []})
             continue
@@ -208,7 +208,7 @@ def render(items, prose_of, signature_of):
     """The page's body and its itinerary, and every anchor the interface file
     obliges it to carry."""
     anchors, nav, body = [], [], []
-    types = sorted((item for item in items if item["kind"] in ("struct", "enum", "suberror", "type")), key=lambda i: i["name"].lower())
+    types = sorted((item for item in items if item["kind"] in ("struct", "enum", "suberror", "trait", "type")), key=lambda i: i["name"].lower())
     functions = sorted((item for item in items if item["kind"] == "fn"), key=lambda i: i["name"])
     methods = {}
     for item in items:
