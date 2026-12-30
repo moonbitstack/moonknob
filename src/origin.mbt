@@ -255,7 +255,7 @@ pub impl ExplainSink for JsonExplain with fn explain_provenance(
     }
     arr.push(@json.ToJson::to_json(safe_entry))
   }
-  Json::array(arr).stringify()
+  encode_json(Json::array(arr))
 }
 
 ///|
